@@ -24,11 +24,12 @@ likely to pass 100,000 visits within the following 30 days, likeliest first.
    within days looks like explosive growth to a naive slope but is a
    different animal from sustained growth.
 2. **Model.** An ensemble of three gradient-boosted regression-tree models
-   (depth 4, 100 trees each, learning rate 0.1, min leaf 40, seeds 0–2),
-   fitted on the kit's 12 public practice snapshots (2,325 eligible games),
-   predicting log visits 30 days out. The predicted total is turned into a
-   breakout probability with the out-of-fold residual spread (σ = 0.449).
-   Fitted weights live in `weights.json` (bin edges + trees, full precision).
+   (depth 4, 100 trees each, learning rate 0.1, min leaf 40, seeds 0–2, each
+   tree fitted on a deterministic 90% row subsample), fitted on the kit's 12
+   public practice snapshots (2,325 eligible games), predicting log visits
+   30 days out. The predicted total is turned into a breakout probability
+   with the out-of-fold residual spread (σ = 0.447). Fitted weights live in
+   `weights.json` (bin edges + trees, full precision).
 3. **Week-kind list length.** The platform's drift is read off the
    established games (≥ 25k visits): their median daily-visits slope and
    last-3 vs first-3 total ratio. A week that looks like nothing breaks out
@@ -41,7 +42,7 @@ likely to pass 100,000 visits within the following 30 days, likeliest first.
 ## Validation (leave-one-snapshot-out, honest estimate)
 
 Fitting on 11 practice snapshots and testing on the held-out 12th, over all
-12 folds, with the kit's own checker at the 0.4 bar:
+12 folds, scored with the kit's own formula at the 0.4 bar:
 
 | model | mean score | cases passed @0.4 |
 |---|---|---|
@@ -49,8 +50,8 @@ Fitting on 11 practice snapshots and testing on the held-out 12th, over all
 | ridge regression on log 30-day visits | 0.65 | 9/12 |
 | **GBM ensemble (this entry)** | **0.72** | **11/12** |
 
-Per-case held-out scores: p01 0.24, p02 0.42, p03 0.77, p04 0.65, p05 0.62,
-p06 0.67, p07 0.71, p08 0.86, p09 0.75, p10–p12 1.00 (empty lists, correct).
+Per-case held-out scores: p01 0.23, p02 0.41, p03 0.77, p04 0.62, p05 0.62,
+p06 0.66, p07 0.71, p08 0.85, p09 0.75, p10–p12 1.00 (empty lists, correct).
 The only held-out miss is p01, whose second breakout is a 3-day-old game
 whose daily visits were already declining at the snapshot — close to
 unpredictable by the rules' own admission (some games start rising only
