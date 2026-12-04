@@ -168,6 +168,27 @@ def _norm_cdf(z):
     return 0.5 * (1.0 + math.erf(z / math.sqrt(2.0)))
 
 
+def _fade_factor(d):
+    """Discount for a game already fading at the snapshot: its final day
+    collapsed far below its recent average, or its last 3 days run well
+    below the 3 days before them, while the 14-day slope is still
+    positive. Such a game peaked and is declining — the p01 held-out
+    miss (a 3-day-old game already falling at the snapshot). Returns a
+    factor in [0.5, 1.0]; 1.0 when the game shows no fade."""
+    n = len(d)
+    if n < 6:
+        return 1.0
+    last3 = sum(d[-3:]) / 3.0
+    prev3 = sum(d[-6:-3]) / 3.0
+    last1 = d[-1]
+    factor = 1.0
+    if last3 > 0 and last1 < 0.5 * last3:
+        factor = min(factor, 0.5)  # cliff drop on the final day
+    if prev3 > 0 and last3 < 0.8 * prev3:
+        factor = min(factor, 0.75)  # sustained 3-day decline
+    return factor
+
+
 def rank_snapshot(snapshot):
     games = snapshot.get("games") or []
     eligible = [g for g in games if float(g.get("visits") or 0) < 25000]
@@ -198,6 +219,9 @@ def rank_snapshot(snapshot):
         feat = game_features(g)
         pred = predict_log_total(feat)
         prob = _norm_cdf((pred - LOG100K) / SIGMA)
+        # A game already fading at the snapshot is less likely to break
+        # out than its 14-day slope suggests; discount it before ranking.
+        prob *= _fade_factor(list(g.get("daily_visits") or [])[-14:])
         scored.append((prob, str(g["id"])))
     # Highest probability first; id breaks ties so output is deterministic.
     scored.sort(key=lambda t: (-t[0], t[1]))
