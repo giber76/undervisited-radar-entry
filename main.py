@@ -60,6 +60,7 @@ def logslope(d, skip_idx=None):
 def features(g):
     """The 23 features the fitted model was trained on, in order."""
     d = list(g.get("daily_visits") or [])
+    d = d[-14:]  # the spec gives exactly 14 days; keep only the most recent
     n = len(d)
     if n == 0:
         d = [0]
@@ -167,10 +168,16 @@ def rank_snapshot(snapshot):
     # week shows in their daily visits.
     big = [g for g in games if float(g.get("visits") or 0) >= 25000]
     if big:
-        slopes = sorted(logslope(list(g.get("daily_visits") or [0])) for g in big)
+        slopes = sorted(
+            logslope(list(g.get("daily_visits") or [0])[-14:]) for g in big
+        )
         big_med = slopes[len(slopes) // 2]
-        last3_tot = sum(sum(list(g.get("daily_visits") or [0])[-3:]) for g in big)
-        first3_tot = sum(sum(list(g.get("daily_visits") or [0])[:3]) for g in big)
+        last3_tot = sum(
+            sum(list(g.get("daily_visits") or [0])[-3:]) for g in big
+        )
+        first3_tot = sum(
+            sum(list(g.get("daily_visits") or [0])[:3]) for g in big
+        )
         big_ratio = last3_tot / max(float(first3_tot), 1.0)
     else:
         big_med, big_ratio = 0.0, 1.0
